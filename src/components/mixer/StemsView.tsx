@@ -177,7 +177,15 @@ export function StemsView() {
 
   // Check backend on mount
   useEffect(() => {
-    checkBackendHealth().then((h) => setBackendAvailable(h.ok));
+    // The probe can outlive the view (navigating away, or a test unmounting
+    // before the request settles): never set state on an unmounted component.
+    let active = true;
+    checkBackendHealth().then((h) => {
+      if (active) setBackendAvailable(h.ok);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Pick up files passed from home page via sessionStorage
